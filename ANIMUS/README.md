@@ -11,7 +11,7 @@ Engineering: **arsenic (@arrseniiic) & J.A.R.V.I.S.**
 - Duplicate filtering by asset ID.
 - Instant display switching between animation/audio names and IDs.
 - Search, selection, copy-ID, manual animation ID entry, playback, stop, and loop controls.
-- Export of accessible animation keyframes to `.anim` files through executor file APIs.
+- Export of selected or all logged, accessible animation keyframes to `.anim` files through executor file APIs.
 - Export history, responsive in-game UI, draggable window, and restart cleanup.
 
 ## Run
@@ -27,7 +27,7 @@ The exporter writes the binary KeyframeSequence format emitted by the fixed RBXM
 3. For each keyframe: float32 time, uint32 pose count.
 4. For each pose: name, float32 weight, easing style, easing direction, and 12 float32 CFrame components.
 
-Files are written under the executor's `ANIMUS/` directory.
+Files are written under the executor's `ANIMUS/` directory when folder APIs are available; otherwise they are written to the executor's root file area.
 
 **Important:** observing an AnimationId does not expose the asset's keyframes. Export therefore calls Roblox's `KeyframeSequenceProvider:GetKeyframeSequenceAsync` and succeeds only when the client is permitted to retrieve the sequence. ANIMUS does not bypass asset permissions. Audio logging records client-visible metadata; it does not extract or download audio media.
 
