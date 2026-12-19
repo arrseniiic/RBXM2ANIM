@@ -90,7 +90,6 @@
   <main>
     <pre id="log"></pre>
   </main>
-	<script src="./pyodide/pyodide.js"></script>
 	<script type="module">
 		const log = document.getElementById("log");
 		const print = s => log.textContent += s + "\n";
@@ -133,10 +132,7 @@
 			if (pyo) return pyo;
 			const indexURL = new URL("./pyodide/", window.location.href).href;
 			print("Loading Pyodide assets from " + indexURL);
-			if (typeof loadPyodide !== "function") {
-				throw new Error("Pyodide loader script did not initialize: window.loadPyodide is not a function. Check the pyodide.js request and any content blocker.");
-			}
-			for (const asset of ["pyodide.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
+			for (const asset of ["pyodide.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
 				const assetUrl = new URL(asset, indexURL).href;
 				try {
 					const response = await fetch(assetUrl, { method: "HEAD", cache: "no-store" });
@@ -146,8 +142,14 @@
 					throw new Error("Could not access Pyodide asset " + asset + ": " + describeError(assetError));
 				}
 			}
-			print("Starting Pyodide WebAssembly runtime...");
-			pyo = await loadPyodide({ indexURL });
+			print("Importing the official ES-module Pyodide loader...");
+			const moduleUrl = new URL("pyodide.mjs", indexURL).href;
+			const pyodideModule = await import(moduleUrl);
+			if (typeof pyodideModule.loadPyodide !== "function") {
+				throw new Error("pyodide.mjs loaded, but did not export loadPyodide");
+			}
+			print("Starting Pyodide WebAssembly runtime (ES module)...");
+			pyo = await pyodideModule.loadPyodide({ indexURL });
 			pyo.setStdout({ batched: print });
 			pyo.setStderr({ batched: print });
 			const response = await fetch("./converter.py", { cache: "no-store" });
