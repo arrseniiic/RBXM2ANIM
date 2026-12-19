@@ -112,24 +112,43 @@
 					print("Loading " + file.name + "...");
 					const buf = new Uint8Array(await file.arrayBuffer());
 					const run = index => pyodide.globals.get("main")(pyodide.toPy(Array.from(buf)), index);
-					const result = run(undefined);
-					const status = result.get("status");
-					if (status === "pick") {
-						const options = result.get("options").toJs({ create_proxies: false });
-						const i = prompt("Select a KeyframeSequence/container:\n" + options.map((o, n) => `${n}: ${o.name}`).join("\n"));
-						if (i === null) { print("Skipped " + file.name); continue; }
-						const idx = Number.parseInt(i, 10);
-						if (!Number.isInteger(idx)) { print("Invalid selection for " + file.name); continue; }
-						const selected = run(idx);
-						if (selected.get("status") !== "done") { print("Conversion failed: " + selected.get("error")); continue; }
-						download(selected.get("data"), file.name);
-					} else if (status === "Error") {
-						print("Conversion failed: " + result.get("error"));
-					} else if (status === "done") {
-						download(result.get("data"), file.name);
-					} else {
-						print("Unexpected converter response: " + status);
+					let result = run(undefined);
+					let converted = false;
+					while (true) {
+						const status = result.get("status");
+						if (status === "done") {
+							download(result.get("data"), file.name);
+							converted = true;
+							break;
+						}
+						if (status === "Error") {
+							print("Conversion failed: " + result.get("error"));
+							break;
+						}
+						if (status !== "pick") {
+							print("Unexpected converter response: " + status);
+							break;
+						}
+						const options = result.get("options").toJs({ dict_converter: Object.fromEntries });
+						if (!options.length) {
+							print("No selectable children found in " + file.name);
+							break;
+						}
+						const promptText = "Choose an item (enter its number):\\n" +
+							options.map((o, n) => `${n}: ${o.name} [${o.class}]`).join("\\n");
+						const choice = prompt(promptText);
+						if (choice === null) {
+							print("Skipped " + file.name);
+							break;
+						}
+						const idx = Number.parseInt(choice, 10);
+						if (!Number.isInteger(idx) || idx < 0 || idx >= options.length) {
+							print("Invalid selection for " + file.name);
+							break;
+						}
+						result = run(idx);
 					}
+					if (!converted) print("Finished processing " + file.name + " without an output file.");
 				} catch (error) {
 					print("Browser/runtime error for " + file.name + ": " + (error?.stack || error));
 				}
