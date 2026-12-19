@@ -134,8 +134,8 @@
 							print("No selectable children found in " + file.name);
 							break;
 						}
-						const promptText = "Choose an item (enter its number):\\n" +
-							options.map((o, n) => `${n}: ${o.name} [${o.class}]`).join("\\n");
+						const promptText = "Choose an item (enter its number):\n" +
+							options.map((o, n) => `${n}: ${o.name} [${o.class}]`).join("\n");
 						const choice = prompt(promptText);
 						if (choice === null) {
 							print("Skipped " + file.name);
