@@ -103,7 +103,16 @@
 			pyo.runPython(await (await fetch("converter.py")).text());
 			return pyo;
 		}
-		const pyodide = await GP()
+		let pyodide;
+		try {
+			print("Initializing Python runtime...");
+			pyodide = await GP();
+			print("Python runtime ready. Select an .rbxm or .rbxmx file.");
+		} catch (error) {
+			print("Runtime initialization failed: " + (error?.stack || error));
+			document.getElementById("f").disabled = true;
+			throw error;
+		}
 		document.getElementById("f").onchange = async e => {
 			const files = e.target.files;
 			if (!files.length) return;
