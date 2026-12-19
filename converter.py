@@ -1379,6 +1379,7 @@ def parsenconvert(raw, picked_index=None):
 import sys
 def main(rawb, picn=None):
 	try:
+		rawb = bytes(rawb)
 		print("RBXM To STEVE's KeyframeSequence file format")
 		print("Hello! I convert RBXM files to STEVE's KeyframeSequence file format.")
 		print("I also know about RBXMX, and I looooove C structs!")
