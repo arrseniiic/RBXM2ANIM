@@ -1052,6 +1052,19 @@ class RBXModel:
 							intz = read_RBXInterleavedUint32(b2, count)
 							for i in range(count):
 								values[i] = parser["sharedStrings"][intz[i]]
+						elif typeName == "Content":
+							# Content is a structured value, not a plain string.
+							# Consume every section so the next PROP chunk remains aligned.
+							read_RBXInterleavedUint32(b2, count)  # SourceTypes
+							uri_count = struct.unpack("<I", b2.read(4))[0]
+							for _ in range(uri_count):
+								string_length = struct.unpack("<I", b2.read(4))[0]
+								b2.read(string_length)
+							object_count = struct.unpack("<I", b2.read(4))[0]
+							read_RBXInterleavedInt32(b2, object_count)
+							external_object_count = struct.unpack("<I", b2.read(4))[0]
+							read_RBXInterleavedInt32(b2, external_object_count)
+							typeName = None
 						elif typeName == "SecurityCapabilities":
 							read_RBXInterleavedInt64(b2, count)
 							typeName = None
@@ -1059,11 +1072,7 @@ class RBXModel:
 							read_RBXInterleavedInt64(b2, count)
 							typeName = None
 						else:
-    # Unsupported property type.
-    # Skip it rather than terminating the entire conversion.
-    for i in range(count):
-        values[i] = None
-    typeName = None
+							raise Exception(typeName, hex(typeIndex), typeP["className"], name)
 						return values, typeName
 					values, valueType = _pprop()
 					if valueType is not None:
