@@ -14,7 +14,6 @@
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 
 local LocalPlayer = Players.LocalPlayer
@@ -55,14 +54,6 @@ local function disconnectAll(bucket)
         pcall(function() connection:Disconnect() end)
     end
     table.clear(bucket)
-end
-
-local function safeCall(callback, ...)
-    local ok, result = pcall(callback, ...)
-    if not ok then
-        return false, tostring(result)
-    end
-    return true, result
 end
 
 local function normalizeAssetId(value)
@@ -1112,7 +1103,7 @@ end))
 
 local function connectAnimator(character)
     disconnectAll(Runtime.CharacterConnections)
-    if not state.autoAnimation or not character then return end
+    if not character then return end
 
     local humanoid = character:FindFirstChildOfClass("Humanoid")
         or character:WaitForChild("Humanoid", 6)
@@ -1156,7 +1147,7 @@ end
 -- Audio capture --------------------------------------------------------------
 
 local function attachSound(sound)
-    if not state.autoAudio or not sound or not sound:IsA("Sound") then return end
+    if not sound or not sound:IsA("Sound") then return end
     if state.soundConnections[sound] then return end
 
     local connection = sound.Played:Connect(function()
@@ -1187,14 +1178,6 @@ end
 track(game.DescendantAdded:Connect(function(descendant)
     if descendant:IsA("Sound") then
         attachSound(descendant)
-    end
-end))
-
--- Keep the detection toggles effective without accumulating listeners.
-track(RunService.Heartbeat:Connect(function()
-    if Runtime.Destroyed then return end
-    if state.autoAudio then
-        -- Newly created sounds are connected by DescendantAdded.
     end
 end))
 
