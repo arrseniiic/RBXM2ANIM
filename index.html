@@ -113,7 +113,7 @@
 				const json = JSON.stringify(error);
 				if (json && json !== "{}") parts.push("JSON: " + json);
 			} catch (_) {}
-			return parts.join("\\n") || "Unknown runtime error";
+			return parts.join("\n") || "Unknown runtime error";
 		}
 		async function GP() {
 			if (pyo) return pyo;
@@ -136,7 +136,7 @@
 			pyodide = await GP();
 			print("Python runtime ready. Select an .rbxm or .rbxmx file.");
 		} catch (error) {
-			print("Runtime initialization failed:\\n" + describeError(error));
+			print("Runtime initialization failed:\n" + describeError(error));
 			document.getElementById("f").disabled = true;
 			throw error;
 		}
@@ -186,7 +186,7 @@
 					}
 					if (!converted) print("Finished processing " + file.name + " without an output file.");
 				} catch (error) {
-					print("Browser/runtime error for " + file.name + ":\\n" + describeError(error));
+					print("Browser/runtime error for " + file.name + ":\n" + describeError(error));
 				}
 			}
 			e.target.value = "";
