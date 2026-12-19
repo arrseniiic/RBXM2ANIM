@@ -132,11 +132,12 @@
 			if (pyo) return pyo;
 			const indexURL = new URL("./pyodide/", window.location.href).href;
 			print("Loading Pyodide assets from " + indexURL);
-			for (const asset of ["pyodide.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
+			for (const asset of ["pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
 				const assetUrl = new URL(asset, indexURL).href;
 				try {
 					const response = await fetch(assetUrl, { method: "HEAD", cache: "no-store" });
-					print("Asset check " + asset + ": HTTP " + response.status + (response.ok ? " OK" : " FAILED"));
+					print("Asset check " + asset + ": HTTP " + response.status + (response.ok ? " OK" : " FAILED") +
+						(response.headers.get("content-type") ? " [" + response.headers.get("content-type") + "]" : ""));
 					if (!response.ok) throw new Error("HTTP " + response.status + " for " + assetUrl);
 				} catch (assetError) {
 					throw new Error("Could not access Pyodide asset " + asset + ": " + describeError(assetError));
@@ -149,7 +150,11 @@
 				throw new Error("pyodide.mjs loaded, but did not export loadPyodide");
 			}
 			print("Starting Pyodide WebAssembly runtime (ES module)...");
-			pyo = await pyodideModule.loadPyodide({ indexURL });
+			pyo = await pyodideModule.loadPyodide({
+				indexURL,
+				stdout: message => print("[Pyodide stdout] " + message),
+				stderr: message => print("[Pyodide stderr] " + message)
+			});
 			pyo.setStdout({ batched: print });
 			pyo.setStderr({ batched: print });
 			const response = await fetch("./converter.py", { cache: "no-store" });
