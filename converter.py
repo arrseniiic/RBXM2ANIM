@@ -18,38 +18,67 @@ def read_lz4header(b):
 def read_lz4(b):
 	compressed_size, decompressed_size = read_lz4header(b)
 	if compressed_size == 0:
-		return b.read(decompressed_size)
-	databuffer = [0] * decompressed_size
+		data = b.read(decompressed_size)
+		if len(data) != decompressed_size:
+			raise EOFError("Truncated uncompressed RBXM chunk")
+		return data
+
+	compressed = b.read(compressed_size)
+	if len(compressed) != compressed_size:
+		raise EOFError("Truncated compressed RBXM chunk")
+	source = io.BytesIO(compressed)
+	databuffer = bytearray(decompressed_size)
 	index = 0
+
+	def read_byte():
+		value = source.read(1)
+		if not value:
+			raise EOFError("Truncated LZ4 block")
+		return value[0]
+
 	while index < decompressed_size:
-		token = b.read(1)[0]
+		token = read_byte()
 		literal_length = token >> 4
 		if literal_length == 15:
 			while True:
-				v = b.read(1)[0]
-				if v == 255:
-					literal_length += 255
-				else:
-					literal_length += v
+				value = read_byte()
+				literal_length += value
+				if value != 255:
 					break
-		for _ in range(literal_length):
-			databuffer[index] = b.read(1)[0]
-			index += 1
+
+		literal = source.read(literal_length)
+		if len(literal) != literal_length:
+			raise EOFError("Truncated LZ4 literal run")
+		end = index + literal_length
+		if end > decompressed_size:
+			raise ValueError("LZ4 literal run exceeds declared chunk size")
+		databuffer[index:end] = literal
+		index = end
+
 		if index < decompressed_size:
-			match_offset = index - struct.unpack("<H", b.read(2))[0]
-			match_length = (token & 0xF) + 4
+			offset_bytes = source.read(2)
+			if len(offset_bytes) != 2:
+				raise EOFError("Truncated LZ4 match offset")
+			match_offset = struct.unpack("<H", offset_bytes)[0]
+			if match_offset == 0 or match_offset > index:
+				raise ValueError("Invalid LZ4 match offset")
+			match_length = (token & 0x0F) + 4
 			if match_length == 19:
 				while True:
-					v = b.read(1)[0]
-					if v == 255:
-						match_length += 255
-					else:
-						match_length += v
+					value = read_byte()
+					match_length += value
+					if value != 255:
 						break
+			if index + match_length > decompressed_size:
+				raise ValueError("LZ4 match exceeds declared chunk size")
+			match_index = index - match_offset
 			for _ in range(match_length):
-				databuffer[index] = databuffer[match_offset]
+				databuffer[index] = databuffer[match_index]
 				index += 1
-				match_offset += 1
+				match_index += 1
+
+	if index != decompressed_size:
+		raise ValueError("LZ4 output size does not match chunk header")
 	return bytes(databuffer)
 def read_RBXInterleavedUint16(b, count):
 	data = b.read(count * 2)
@@ -1069,6 +1098,9 @@ class RBXModel:
 							read_RBXInterleavedInt64(b2, count)
 							typeName = None
 						elif typeName == "UniqueId":
+							# UniqueId is Index (u32), Time (u32), and Random (i64).
+							read_RBXInterleavedUint32(b2, count)
+							read_RBXInterleavedUint32(b2, count)
 							read_RBXInterleavedInt64(b2, count)
 							typeName = None
 						else:
