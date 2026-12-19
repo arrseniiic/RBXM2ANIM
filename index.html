@@ -165,13 +165,19 @@
 			e.target.value = "";
 		};
 		function download(bytes, filename) {
-    		const a = document.createElement("a");
-    		a.href = URL.createObjectURL(new Blob([bytes.toJs()], { type: "application/octet-stream" }));
-    		a.download = filename.replace(/\.[^.]+$/, "") + ".anim";
-    		a.click();
-    		print(a.download);
-		}
-	</script>
+			const payload = bytes.toJs();
+			const blob = new Blob([payload], { type: "application/octet-stream" });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = filename.replace(/\.[^.]+$/, "") + ".anim";
+			a.style.display = "none";
+			document.body.appendChild(a);
+			print("Creating download: " + a.download);
+			a.click();
+			a.remove();
+			setTimeout(() => URL.revokeObjectURL(url), 30000);
+		}	</script>
 </body>
 </html>
 
