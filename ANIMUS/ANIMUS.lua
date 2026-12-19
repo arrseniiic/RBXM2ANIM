@@ -440,16 +440,24 @@ local function ensureExportFolder()
     if type(writefile) ~= "function" then
         return false, "This executor does not expose writefile."
     end
-    if type(makefolder) == "function" and type(isfolder) == "function" then
-        local ok, exists = pcall(isfolder, "ANIMUS")
-        if not ok or not exists then
+
+    if type(makefolder) == "function" then
+        local exists = false
+        if type(isfolder) == "function" then
+            local checked, result = pcall(isfolder, "ANIMUS")
+            exists = checked and result == true
+        end
+        if not exists then
             local made, err = pcall(makefolder, "ANIMUS")
             if not made then
                 return false, "Could not create ANIMUS folder: " .. tostring(err)
             end
         end
+        return true, "ANIMUS"
     end
-    return true
+
+    -- Some executors expose writefile without directory helpers.
+    return true, ""
 end
 
 local function exportAnimation(entry)
@@ -457,9 +465,9 @@ local function exportAnimation(entry)
         return false, "Select an animation first."
     end
 
-    local folderOk, folderError = ensureExportFolder()
+    local folderOk, folderPath = ensureExportFolder()
     if not folderOk then
-        return false, folderError
+        return false, folderPath
     end
 
     local uri = assetUri(entry.id)
@@ -498,7 +506,8 @@ local function exportAnimation(entry)
     keyframeCount = countResult
 
     local baseName = fileSafe(entry.name)
-    local filename = "ANIMUS/" .. baseName .. "_" .. entry.id .. ".anim"
+    local leafName = baseName .. "_" .. entry.id .. ".anim"
+    local filename = folderPath ~= "" and (folderPath .. "/" .. leafName) or leafName
     local saved, saveError = pcall(writefile, filename, encoded)
     if not saved then
         return false, "File write failed: " .. tostring(saveError)
@@ -967,6 +976,7 @@ track(exportAllButton.MouseButton1Click:Connect(function()
             task.wait(0.12)
         end
         state.exportBusy = false
+        if Runtime.Destroyed then return end
         refreshExports()
         notify("Bulk export finished. Saved: " .. completed .. " • Failed: " .. failed, failed > 0)
     end)
