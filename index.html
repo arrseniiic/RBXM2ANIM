@@ -98,27 +98,55 @@
 		function describeError(error) {
 			if (error === null || error === undefined) return String(error);
 			const parts = [];
-			try { parts.push("value: " + String(error)); } catch (_) {}
-			for (const key of ["name", "message", "stack", "cause", "type", "status", "url"]) {
+			try { parts.push("typeof: " + typeof error); } catch (_) {}
+			try { parts.push("tag: " + Object.prototype.toString.call(error)); } catch (_) {}
+			try { parts.push("value: " + String(error)); } catch (e) { parts.push("String(error) failed: " + String(e)); }
+			for (const key of ["name", "message", "stack", "cause", "type", "status", "url", "reason", "detail"]) {
 				try {
 					const value = error[key];
-					if (value !== undefined && value !== null) parts.push(key + ": " + String(value));
-				} catch (_) {}
+					if (value !== undefined && value !== null) {
+						let rendered;
+						try { rendered = typeof value === "string" ? value : JSON.stringify(value); } catch (_) { rendered = String(value); }
+						parts.push(key + ": " + (rendered || String(value)));
+					}
+				} catch (e) { parts.push(key + " access failed: " + String(e)); }
 			}
 			try {
-				const keys = Object.getOwnPropertyNames(error);
-				if (keys.length) parts.push("properties: " + keys.join(", "));
+				const keys = Reflect.ownKeys(error);
+				parts.push("own keys: " + keys.map(String).join(", "));
+			} catch (e) { parts.push("own-key inspection failed: " + String(e)); }
+			try {
+				const proto = Object.getPrototypeOf(error);
+				if (proto) parts.push("prototype keys: " + Object.getOwnPropertyNames(proto).join(", "));
 			} catch (_) {}
 			try {
-				const json = JSON.stringify(error);
+				const json = JSON.stringify(error, (key, value) => {
+					if (typeof value === "bigint") return value.toString() + "n";
+					if (value instanceof Error) return { name: value.name, message: value.message, stack: value.stack };
+					return value;
+				});
 				if (json && json !== "{}") parts.push("JSON: " + json);
-			} catch (_) {}
+			} catch (e) { parts.push("JSON inspection failed: " + String(e)); }
 			return parts.join("\n") || "Unknown runtime error";
 		}
 		async function GP() {
 			if (pyo) return pyo;
 			const indexURL = new URL("./pyodide/", window.location.href).href;
 			print("Loading Pyodide assets from " + indexURL);
+			if (typeof loadPyodide !== "function") {
+				throw new Error("Pyodide loader script did not initialize: window.loadPyodide is not a function. Check the pyodide.js request and any content blocker.");
+			}
+			for (const asset of ["pyodide.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
+				const assetUrl = new URL(asset, indexURL).href;
+				try {
+					const response = await fetch(assetUrl, { method: "HEAD", cache: "no-store" });
+					print("Asset check " + asset + ": HTTP " + response.status + (response.ok ? " OK" : " FAILED"));
+					if (!response.ok) throw new Error("HTTP " + response.status + " for " + assetUrl);
+				} catch (assetError) {
+					throw new Error("Could not access Pyodide asset " + asset + ": " + describeError(assetError));
+				}
+			}
+			print("Starting Pyodide WebAssembly runtime...");
 			pyo = await loadPyodide({ indexURL });
 			pyo.setStdout({ batched: print });
 			pyo.setStderr({ batched: print });
@@ -138,7 +166,7 @@
 		} catch (error) {
 			print("Runtime initialization failed:\n" + describeError(error));
 			document.getElementById("f").disabled = true;
-			throw error;
+			// Keep the page usable for diagnostics; the import control remains disabled.
 		}
 		document.getElementById("f").onchange = async e => {
 			const files = e.target.files;
