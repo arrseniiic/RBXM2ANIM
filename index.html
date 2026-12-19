@@ -95,12 +95,39 @@
 		const log = document.getElementById("log");
 		const print = s => log.textContent += s + "\n";
 		let pyo;
+		function describeError(error) {
+			if (error === null || error === undefined) return String(error);
+			const parts = [];
+			try { parts.push("value: " + String(error)); } catch (_) {}
+			for (const key of ["name", "message", "stack", "cause", "type", "status", "url"]) {
+				try {
+					const value = error[key];
+					if (value !== undefined && value !== null) parts.push(key + ": " + String(value));
+				} catch (_) {}
+			}
+			try {
+				const keys = Object.getOwnPropertyNames(error);
+				if (keys.length) parts.push("properties: " + keys.join(", "));
+			} catch (_) {}
+			try {
+				const json = JSON.stringify(error);
+				if (json && json !== "{}") parts.push("JSON: " + json);
+			} catch (_) {}
+			return parts.join("\\n") || "Unknown runtime error";
+		}
 		async function GP() {
 			if (pyo) return pyo;
-			pyo = await loadPyodide();
+			const indexURL = new URL("./pyodide/", window.location.href).href;
+			print("Loading Pyodide assets from " + indexURL);
+			pyo = await loadPyodide({ indexURL });
 			pyo.setStdout({ batched: print });
 			pyo.setStderr({ batched: print });
-			pyo.runPython(await (await fetch("converter.py")).text());
+			const response = await fetch("./converter.py", { cache: "no-store" });
+			if (!response.ok) throw new Error("converter.py request failed: HTTP " + response.status + " " + response.statusText);
+			const source = await response.text();
+			if (!source.trim()) throw new Error("converter.py was downloaded but is empty");
+			print("Loading converter.py (" + source.length + " characters)...");
+			pyo.runPython(source);
 			return pyo;
 		}
 		let pyodide;
@@ -109,7 +136,7 @@
 			pyodide = await GP();
 			print("Python runtime ready. Select an .rbxm or .rbxmx file.");
 		} catch (error) {
-			print("Runtime initialization failed: " + (error?.stack || error));
+			print("Runtime initialization failed:\\n" + describeError(error));
 			document.getElementById("f").disabled = true;
 			throw error;
 		}
@@ -159,7 +186,7 @@
 					}
 					if (!converted) print("Finished processing " + file.name + " without an output file.");
 				} catch (error) {
-					print("Browser/runtime error for " + file.name + ": " + (error?.stack || error));
+					print("Browser/runtime error for " + file.name + ":\\n" + describeError(error));
 				}
 			}
 			e.target.value = "";
