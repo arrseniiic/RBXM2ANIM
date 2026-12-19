@@ -5,75 +5,36 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>RBXM2ANIM</title>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0d1117;
-      --surface: #161b22;
-      --border: #30363d;
-      --text: #c9d1d9;
-      --text-muted: #8b949e;
-      --accent: #238636;
-      --accent-hover: #2ea043;
-      --neutral: #21262d;
-      --neutral-hover: #30363d;
-    }
-    @font-face {
-      font-family: "Droid Sans Mono";
-      src: local("Droid Sans Mono"), url("DroidSansMono.ttf") format("truetype");
-      font-display: swap;
-    }
-
-    html, body { margin: 0; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    body { padding: 24px; max-width: 1400px; margin: 0 auto; color: var(--text); font-size: 14px; line-height: 1.5; }
-
-    header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
-    .title-group h1 { margin: 0; font-size: 20px; font-weight: 600; color: #fff; letter-spacing: -0.3px; }
-    .title-group p { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
-
-    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .btn { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: #fff; text-decoration: none; border: 1px solid rgba(240,246,252,0.1); padding: 8px 16px; border-radius: 6px; font-weight: 500; font-size: 13px; font-family: inherit; transition: background 0.15s ease; box-shadow: 0 1px 0 rgba(27,31,35,0.1); }
-    .btn-primary { background: var(--accent); border-color: rgba(27,31,35,0.15); }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-secondary { background: var(--neutral); color: var(--text); }
-    .btn-secondary:hover { background: var(--neutral-hover); }
-
-    main { position: relative; }
-    #log {
-      position: relative;
-      margin: 0;
-      width: 100%;
-      min-height: 320px;
-      height: 60vh;
-      box-sizing: border-box;
-      overflow: auto;
-      padding: 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      font-family: "Droid Sans Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-word;
-      scrollbar-width: thin;
-      scrollbar-color: var(--border) transparent;
-    }
-    #log::-webkit-scrollbar { width: 8px; }
-    #log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-    #log:empty::before {
-      content: "No output yet. Import an .rbxm / .rbxmx file to convert it to .anim";
-      color: var(--text-muted);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 14px;
-    }
-  </style>
+:root{color-scheme:dark;--bg:#090a0d;--panel:#111318;--panel2:#171a21;--line:#292d36;--text:#f2f3f5;--muted:#9298a4;--accent:#c92d43;--accent2:#e04458;--green:#77c69a}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% -20%,#241219 0%,#0c0d11 42%,var(--bg) 78%);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+body{max-width:1180px;margin:0 auto;padding:34px 28px 28px;color:var(--text);font-size:14px;line-height:1.55}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:22px;margin-bottom:26px;padding:0 0 22px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:14px}.brand-mark{width:44px;height:44px;display:grid;place-items:center;border:1px solid #74303d;border-radius:13px;background:linear-gradient(145deg,#35131c,#171116);color:#f06a7c;font-size:20px;font-weight:800;letter-spacing:-2px;box-shadow:0 8px 28px #9e20301c}
+.title-group h1{margin:0;color:#fff;font-size:23px;font-weight:750;letter-spacing:-.8px}.title-group p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.eyebrow{display:block;margin-bottom:3px;color:#d96a7a;font-size:10px;font-weight:750;letter-spacing:2px;text-transform:uppercase}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:10px 16px;border:1px solid #363943;border-radius:10px;background:#191c23;color:#e9eaf0;text-decoration:none;font:650 13px inherit;cursor:pointer;transition:transform .16s,border-color .16s,background .16s}
+.btn:hover{transform:translateY(-1px);border-color:#666b78;background:#222630}.btn-primary{border-color:#d64a5d;background:linear-gradient(135deg,#c92d43,#9e2035);color:white;box-shadow:0 7px 22px #b52b402b}.btn-primary:hover{background:linear-gradient(135deg,#e04458,#b3273d);border-color:#ed7180}
+main{position:relative}.workspace{padding:18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(155deg,#15171d,#101116);box-shadow:0 18px 55px #0005}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 13px}.panel-label{display:flex;align-items:center;gap:9px;color:#e5e6eb;font-size:12px;font-weight:750;letter-spacing:.7px;text-transform:uppercase}.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #77c69a88}.panel-note{color:var(--muted);font-size:11px}
+#log{position:relative;margin:0;width:100%;min-height:360px;height:58vh;max-height:680px;overflow:auto;padding:19px;background:#090b0f;border:1px solid #242832;border-radius:11px;color:#c9d0dc;font-family:"Droid Sans Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.75;white-space:pre-wrap;word-break:break-word;scrollbar-width:thin;scrollbar-color:#3b404b transparent}
+#log::-webkit-scrollbar{width:8px}#log::-webkit-scrollbar-thumb{background:#3b404b;border-radius:8px}
+#log:empty::before{content:"Your conversion activity will appear here. Import an .rbxm or .rbxmx file to begin.";color:#777f8d;font-family:inherit}
+.credits{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding:15px 17px;border:1px solid #33232a;border-radius:12px;background:linear-gradient(100deg,#211319,#141318 72%);color:#aeb2bc;font-size:12px}
+.credit-main{color:#e7e8ed;font-weight:700}.credit-main strong{color:#ed7180}.credit-sub{color:#8d929e}
+@media(max-width:650px){body{padding:22px 15px}.title-group h1{font-size:20px}.actions{width:100%}.actions .btn{flex:1}.workspace{padding:12px}#log{min-height:330px;height:55vh}.panel-note{display:none}}
+</style>
 </head>
 <body>
   <header>
-    <div class="title-group">
-      <h1>RBXM2ANIM</h1>
-      <p>Convert .rbxm / .rbxmx files into .anim</p>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">R</div>
+      <div class="title-group">
+        <span class="eyebrow">Roblox animation toolkit</span>
+        <h1>RBXM2ANIM</h1>
+        <p>Convert .rbxm / .rbxmx models into .anim files</p>
+      </div>
     </div>
     <div class="actions">
       <label class="btn btn-primary" for="f">
@@ -88,7 +49,17 @@
     </div>
   </header>
   <main>
-    <pre id="log"></pre>
+    <section class="workspace" aria-label="Conversion console">
+      <div class="panel-head">
+        <div class="panel-label"><span class="live-dot"></span> Conversion console</div>
+        <span class="panel-note">Runtime diagnostics · conversion output</span>
+      </div>
+      <pre id="log" aria-live="polite"></pre>
+    </section>
+    <footer class="credits">
+      <div><span class="credit-main">Engineering &amp; fixes by <strong>arsenic (@arrseniiic)</strong> &amp; <strong>J.A.R.V.I.S.</strong></span><br><span class="credit-sub">Runtime, parser, compatibility and reliability improvements.</span></div>
+      <span class="credit-sub">RBXM2ANIM · Community tool</span>
+    </footer>
   </main>
 	<script type="module">
 		const log = document.getElementById("log");
