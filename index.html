@@ -149,12 +149,29 @@
 			if (typeof pyodideModule.loadPyodide !== "function") {
 				throw new Error("pyodide.mjs loaded, but did not export loadPyodide");
 			}
+			print("Downloading the Python standard library archive...");
+			const stdlibUrl = new URL("python_stdlib.zip", indexURL).href;
+			const stdlibResponse = await fetch(stdlibUrl, { cache: "no-store" });
+			if (!stdlibResponse.ok) {
+				throw new Error("Python standard library download failed: HTTP " + stdlibResponse.status);
+			}
+			const stdlibBytes = await stdlibResponse.arrayBuffer();
+			if (stdlibBytes.byteLength < 1000000) {
+				throw new Error("Python standard library archive is unexpectedly small: " + stdlibBytes.byteLength + " bytes");
+			}
+			print("Downloaded Python standard library: " + stdlibBytes.byteLength.toLocaleString() + " bytes.");
+			const stdlibBlobUrl = URL.createObjectURL(new Blob([stdlibBytes], { type: "application/zip" }));
 			print("Starting Pyodide WebAssembly runtime (ES module)...");
-			pyo = await pyodideModule.loadPyodide({
-				indexURL,
-				stdout: message => print("[Pyodide stdout] " + message),
-				stderr: message => print("[Pyodide stderr] " + message)
-			});
+			try {
+				pyo = await pyodideModule.loadPyodide({
+					indexURL,
+					stdLibURL: stdlibBlobUrl,
+					stdout: message => print("[Pyodide stdout] " + message),
+					stderr: message => print("[Pyodide stderr] " + message)
+				});
+			} finally {
+				URL.revokeObjectURL(stdlibBlobUrl);
+			}
 			pyo.setStdout({ batched: print });
 			pyo.setStderr({ batched: print });
 			const response = await fetch("./converter.py", { cache: "no-store" });
