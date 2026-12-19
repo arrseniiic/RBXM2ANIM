@@ -1059,11 +1059,11 @@ class RBXModel:
 							read_RBXInterleavedInt64(b2, count)
 							typeName = None
 						else:
-							raise Exception(typeName, hex(typeIndex), typeP["className"], name)
-							#print(typeName, hex(typeIndex), typeP["className"], name)
-							for i in range(count):
-								values[i] = "<" + hex(typeIndex) + ">"
-							typeName = None
+    # Unsupported property type.
+    # Skip it rather than terminating the entire conversion.
+    for i in range(count):
+        values[i] = None
+    typeName = None
 						return values, typeName
 					values, valueType = _pprop()
 					if valueType is not None:
