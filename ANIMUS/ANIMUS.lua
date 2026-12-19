@@ -638,7 +638,8 @@ local function createListPage(pageName, kind, titleText, subtitle)
     local page = makePage(pageName)
     pageHeader(page, titleText, subtitle)
 
-    local search = textBox(page, "Search by name or asset ID...", UDim2.new(1, -170, 0, 34), UDim2.fromOffset(18, 73))
+    local search = textBox(page, "Search by name or asset ID...", UDim2.new(1, -250, 0, 34), UDim2.fromOffset(18, 73))
+    local clearButton = button(page, "CLEAR", UDim2.fromOffset(62, 34), UDim2.new(1, -220, 0, 73), false)
     local modeButton = button(page, "SHOW: NAME", UDim2.fromOffset(132, 34), UDim2.new(1, -150, 0, 73), false)
 
     local listCard = card(page, UDim2.new(0.56, -23, 1, -132), UDim2.fromOffset(18, 119))
@@ -702,6 +703,7 @@ local function createListPage(pageName, kind, titleText, subtitle)
     end
 
     local function refresh()
+        modeButton.Text = "SHOW: " .. string.upper(state.displayMode)
         for _, child in ipairs(scroll:GetChildren()) do
             if child:IsA("Frame") then child:Destroy() end
         end
@@ -763,8 +765,21 @@ local function createListPage(pageName, kind, titleText, subtitle)
 
     track(modeButton.MouseButton1Click:Connect(function()
         state.displayMode = state.displayMode == "name" and "id" or "name"
-        modeButton.Text = "SHOW: " .. string.upper(state.displayMode)
         refresh()
+    end))
+
+    track(clearButton.MouseButton1Click:Connect(function()
+        if kind == "animation" then
+            state.animations = {}
+            state.animationById = {}
+            state.selectedAnimation = nil
+        else
+            state.audio = {}
+            state.audioById = {}
+            state.selectedAudio = nil
+        end
+        refresh()
+        notify(kind == "animation" and "Animation log cleared." or "Audio log cleared.")
     end))
 
     track(copyButton.MouseButton1Click:Connect(function()
@@ -893,7 +908,8 @@ label(exportInfo, "RBXM2ANIM FORMAT", UDim2.new(1, -24, 0, 20), UDim2.fromOffset
 label(exportInfo,
     "ANIMUS writes the same binary KeyframeSequence format produced by your repaired RBXM2ANIM converter. Files are saved through the executor's writefile API.",
     UDim2.new(1, -24, 0, 54), UDim2.fromOffset(12, 34), 11, palette.text, Enum.Font.Gotham)
-local exportHint = label(exportPage, "Output folder: ANIMUS/", UDim2.new(1, -36, 0, 22), UDim2.fromOffset(19, 194), 10, palette.muted, Enum.Font.Code)
+local exportHint = label(exportPage, "Output folder: ANIMUS/", UDim2.new(1, -190, 0, 22), UDim2.fromOffset(19, 194), 10, palette.muted, Enum.Font.Code)
+local exportAllButton = button(exportPage, "EXPORT ALL", UDim2.fromOffset(132, 30), UDim2.new(1, -150, 0, 190), true)
 local exportScrollCard = card(exportPage, UDim2.new(1, -36, 1, -244), UDim2.fromOffset(18, 225))
 label(exportScrollCard, "RECENT EXPORTS", UDim2.new(1, -24, 0, 24), UDim2.fromOffset(12, 7), 9, palette.muted, Enum.Font.GothamBold)
 local exportScroll = make("ScrollingFrame", {
@@ -929,6 +945,32 @@ local function refreshExports()
             UDim2.new(1, -16, 0, 17), UDim2.fromOffset(9, 26), 8, palette.muted, Enum.Font.Code)
     end
 end
+
+track(exportAllButton.MouseButton1Click:Connect(function()
+    if state.exportBusy then
+        notify("An export is already running.", true)
+        return
+    end
+    if #state.animations == 0 then
+        notify("There are no logged animations to export.", true)
+        return
+    end
+    state.exportBusy = true
+    task.spawn(function()
+        local completed, failed = 0, 0
+        local total = #state.animations
+        for index, entry in ipairs(state.animations) do
+            if Runtime.Destroyed then break end
+            notify("Bulk export " .. tostring(index) .. "/" .. tostring(total) .. ": " .. entry.id)
+            local ok = exportAnimation(entry)
+            if ok then completed += 1 else failed += 1 end
+            task.wait(0.12)
+        end
+        state.exportBusy = false
+        refreshExports()
+        notify("Bulk export finished. Saved: " .. completed .. " • Failed: " .. failed, failed > 0)
+    end)
+end))
 
 local settingsPage = makePage("settings")
 pageHeader(settingsPage, "Settings", "Control capture behaviour and interface preferences.")
